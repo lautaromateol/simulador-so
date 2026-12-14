@@ -91,7 +91,7 @@ class Memoria:
       
     particion.estado = EstadoParticion.LIBRE
     particion.proceso = None
-
+                                                                  
     if indice + 1 < len(self.particiones):
       siguiente = self.particiones[indice + 1]
       if siguiente.estado == EstadoParticion.LIBRE:

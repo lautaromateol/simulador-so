@@ -67,8 +67,16 @@ def resumen_memoria(motor: Motor) -> tuple[int, int, int]:
     huecos = [p.tamano for p in particiones if p.estado == EstadoParticion.LIBRE]
     return sum(p.tamano for p in particiones), sum(huecos), max(huecos, default=0)
 
+def fragmentacion_externa(motor: Motor) -> tuple[int, float]:
+    _, libre, mayor_hueco = resumen_memoria(motor)
+    externa = libre - mayor_hueco
+    porcentaje = externa / libre * 100 if libre else 0.0
+    return externa, porcentaje
+
+
 def formatear_memoria(motor: Motor) -> list[str]:
     total, libre, mayor_hueco = resumen_memoria(motor)
+    externa, porcentaje = fragmentacion_externa(motor)
     return [
         "Memoria:",
         *_alinear([ENCABEZADO_MEMORIA, *filas_memoria(motor)], izquierda={3, 4}),
@@ -77,13 +85,17 @@ def formatear_memoria(motor: Motor) -> list[str]:
             f"  Memoria libre: {libre}K"
             f"  Mayor hueco disponible: {mayor_hueco}K"
         ),
+        (
+            f"  Fragmentación externa: {externa}K"
+            f"  ({porcentaje:.2f}% de la memoria libre)"
+        ),
     ]
 
 def formatear_colas(motor: Motor) -> list[str]:
     colas = motor.colas
     listos = sorted(colas.listo, key=clave_srtf)
     esperando = [p for p in colas.nuevo if p.arribo <= motor.reloj]
-    por_arribar = [f"{p.id}(arribo {p.arribo})" for p in colas.nuevo if p.arribo > motor.reloj]
+    por_arribar = [f"{p.id}(arribo {p.arribo})" for  p in colas.nuevo if p.arribo > motor.reloj]
     terminados = [f"{p.id}(t={p.finalizacion})" for p in colas.terminado]
     en_cpu = 1 if colas.ejecucion is not None else 0
     return [

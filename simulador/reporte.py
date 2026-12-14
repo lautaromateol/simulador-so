@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from simulador.memoria import EstadoParticion
 from simulador.motor import GRADO_MAXIMO, Evento, Motor, TipoEvento, clave_id
-from simulador.pcb import PCB
+from simulador.pcb import PCB, Estado
 from simulador.planificador import clave_srtf
 
 EVENTOS_VISIBLES = {TipoEvento.ARRIBO, TipoEvento.FIN}
@@ -119,6 +119,12 @@ def formatear_estado(motor: Motor) -> list[str]:
         *formatear_memoria(motor)
     ]
     
+def primer_arribo_a_listo(pcb: PCB) -> int:
+    for transicion in pcb.historial:
+        if transicion.destino == Estado.LISTO:
+            return transicion.tiempo
+    raise ErrorReporte(f"'{pcb.id}' terminó sin haber llegado nunca a Listo")
+
 def filas_informe(motor: Motor) -> list[tuple[str, int, int, int, int, int]]:
     if not motor.terminado:
         raise ErrorReporte("El informe final solo se genera cuando todos los procesos terminaron")
@@ -126,11 +132,12 @@ def filas_informe(motor: Motor) -> list[tuple[str, int, int, int, int, int]]:
     for pcb in sorted(motor.colas.terminado, key=lambda p: clave_id(p.id)):
         if pcb.finalizacion is None:
             raise ErrorReporte(f"'{pcb.id}' terminó sin instante de finalización")
-        retorno = pcb.finalizacion - pcb.arribo
+        arribo = primer_arribo_a_listo(pcb)
+        retorno = pcb.finalizacion - arribo
         espera = retorno - pcb.irrupcion
         if retorno < 0 or espera < 0:
             raise ErrorReporte(f"Valores negativos en '{pcb.id}': retorno={retorno}, espera={espera}")
-        filas.append((pcb.id, pcb.arribo, pcb.irrupcion, pcb.finalizacion, retorno, espera))
+        filas.append((pcb.id, arribo, pcb.irrupcion, pcb.finalizacion, retorno, espera))
     return filas
 
 @dataclass(frozen=True)
